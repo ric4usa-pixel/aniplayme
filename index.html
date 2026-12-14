@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Player & Lista de Episódios</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #111318; color: #f3f4f6; padding: 14px; }
+    
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    input {
+      flex: 1; min-width: 220px; padding: 10px 12px;
+      border-radius: 8px; border: 1px solid #2d3340;
+      background: #1a1f29; color: #fff; font-size: 14px;
+    }
+    
+    button {
+      padding: 10px 14px; border-radius: 8px; border: none;
+      background: #2563eb; color: #fff; font-weight: 600; cursor: pointer;
+      font-size: 14px; transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.8; }
+    button.secondary { background: #272e3d; color: #e5e7eb; }
+    button.nav-btn { background: #1e293b; border: 1px solid #334155; color: #93c5fd; }
+    button.danger { background: #991b1b; }
+
+    .nav-controls {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #181d26; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid #262d3a; margin-bottom: 12px; gap: 8px;
+    }
+    .ep-badge {
+      font-weight: 700; font-size: 14px; color: #f8fafc; text-align: center;
+    }
+
+    .saved { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; max-height: 180px; overflow-y: auto; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #181d26; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid #262d3a; gap: 10px;
+    }
+    .item-info { display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
+    .item-title { font-weight: 600; font-size: 13px; color: #f3f4f6; }
+    .item a {
+      color: #93c5fd; text-decoration: none; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; font-size: 12px;
+    }
+    
+    .frame-wrap {
+      width: 100%; height: 68vh; border-radius: 10px; overflow: hidden;
+      border: 1px solid #262d3a; background: #000;
+    }
+    iframe { width: 100%; height: 100%; border: none; }
+    .note { font-size: 12px; color: #9ca3af; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de Entrada -->
+  <div class="bar">
+    <input id="urlInput" type="url" placeholder="Cole o link do episódio aqui..." />
+    <button onclick="loadAndSave()">Abrir</button>
+    <button class="secondary" onclick="openExternal()">Nova Aba</button>
+    <button class="danger" onclick="clearList()">Limpar</button>
+  </div>
+
+  <!-- Controles Rápidos de Episódio -->
+  <div class="nav-controls">
+    <button class="nav-btn" onclick="stepEpisode(-1)">◀ Anterior</button>
+    <span id="epIndicator" class="ep-badge">Episódio —</span>
+    <button class="nav-btn" onclick="stepEpisode(1)">Próximo ▶</button>
+  </div>
+
+  <!-- Lista de Episódios Salvos -->
+  <div id="savedList" class="saved"></div>
+
+  <!-- Área do Player -->
+  <div class="frame-wrap">
+    <iframe id="playerFrame" allow="autoplay; fullscreen; encrypted-media" referrerpolicy="no-referrer"></iframe>
+  </div>
+
+  <p class="note">
+    Se o site bloquear carregamento dentro de <strong>iframe</strong> (tela
