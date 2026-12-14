@@ -3,116 +3,142 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Episódios</title>
+  <title>Episódios</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #111318; color: #f3f4f6; padding: 14px; max-width: 720px; margin-inline: auto; }
-
-    .bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    input {
-      flex: 1; min-width: 200px; padding: 11px 12px;
-      border-radius: 8px; border: 1px solid #2d3340;
-      background: #1a1f29; color: #fff; font-size: 14px;
+    body { font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 16px; margin: 0; }
+    input, button { font-size: 15px; padding: 10px; border-radius: 8px; border: 1px solid #333; }
+    input { width: 100%; background: #1c1f26; color: #fff; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.gray { background: #2b303c; }
+    .go-link {
+      display: block; text-align: center; background: #16a34a; color: #fff;
+      text-decoration: none; font-weight: 700; padding: 14px; border-radius: 10px;
+      margin-bottom: 14px;
     }
-
-    button {
-      padding: 11px 14px; border-radius: 8px; border: none;
-      background: #2563eb; color: #fff; font-weight: 600; cursor: pointer;
-      font-size: 14px; transition: opacity 0.15s;
+    .status { font-size: 13px; color: #9ca3af; margin-bottom: 12px; min-height: 18px; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .card {
+      background: #181b22; border: 1px solid #2a2f3a; padding: 10px;
+      border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
-    button:active { opacity: 0.8; }
-    button.secondary { background: #272e3d; color: #e5e7eb; }
-    button.nav-btn { background: #1e293b; border: 1px solid #334155; color: #93c5fd; flex: 1; }
-    button.danger { background: #991b1b; }
-
-    .nav-controls {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #181d26; padding: 10px 12px; border-radius: 10px;
-      border: 1px solid #262d3a; margin-bottom: 14px; gap: 8px;
-    }
-    .ep-badge {
-      font-weight: 700; font-size: 14px; color: #f8fafc;
-      text-align: center; min-width: 96px;
-    }
-
-    .section-title { font-size: 13px; color: #9ca3af; margin: 0 0 8px; }
-    .saved { display: flex; flex-direction: column; gap: 8px; }
-    .item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: #181d26; padding: 10px 12px; border-radius: 8px;
-      border: 1px solid #262d3a; gap: 10px;
-    }
-    .item-info { display: flex; flex-direction: column; gap: 3px; overflow: hidden; flex: 1; }
-    .item-title { font-weight: 600; font-size: 14px; color: #f3f4f6; }
-    .item a {
-      color: #93c5fd; text-decoration: none; white-space: nowrap;
-      overflow: hidden; text-overflow: ellipsis; font-size: 12px;
-    }
-    .note { font-size: 12px; color: #9ca3af; margin-top: 14px; line-height: 1.45; }
+    .card a { color: #93c5fd; text-decoration: none; font-size: 13px; word-break: break-all; }
   </style>
 </head>
 <body>
 
-  <div class="bar">
-    <input id="urlInput" type="url" placeholder="Cole o link do episódio aqui..." />
-    <button onclick="openAndSave()">Nova Aba</button>
-    <button class="secondary" onclick="saveOnly()">Salvar</button>
-    <button class="danger" onclick="clearList()">Limpar</button>
+  <input id="urlInput" type="text" value="https://meusanimes.blog/e/boruto-naruto-next-generations-1-episodio-3/" />
+
+  <div class="row">
+    <button class="gray" type="button" onclick="mudarEp(-1)">◀ Anterior</button>
+    <button class="gray" type="button" onclick="mudarEp(1)">Próximo ▶</button>
+    <button type="button" onclick="salvar()">Salvar</button>
+    <button class="gray" type="button" onclick="limpar()">Limpar</button>
   </div>
 
-  <div class="nav-controls">
-    <button class="nav-btn" onclick="stepEpisode(-1)">◀ Anterior</button>
-    <span id="epIndicator" class="ep-badge">Episódio —</span>
-    <button class="nav-btn" onclick="stepEpisode(1)">Próximo ▶</button>
-  </div>
+  <a id="abrirLink" class="go-link" href="https://meusanimes.blog/e/boruto-naruto-next-generations-1-episodio-3/" target="_blank" rel="noopener">
+    Abrir Episódio Atual
+  </a>
 
-  <p class="section-title">Histórico / Salvos (toque para abrir)</p>
-  <div id="savedList" class="saved"></div>
+  <div id="status" class="status">Pronto.</div>
 
-  <p class="note">
-    Dica: toque em <strong>◀ Anterior</strong> ou <strong>Próximo ▶</strong> para já preparar o próximo link, salvar e abrir direto em uma nova aba com seu bloqueador de anúncios/pop-ups ativo.
-  </p>
+  <div id="lista" class="list"></div>
 
   <script>
-    const STORAGE_KEY = 'meu_app_episodios_v3';
+    const CHAVE = 'episodios_salvos_simples_v1';
     const input = document.getElementById('urlInput');
-    const listEl = document.getElementById('savedList');
-    const epIndicator = document.getElementById('epIndicator');
+    const abrirLink = document.getElementById('abrirLink');
+    const statusEl = document.getElementById('status');
+    const listaEl = document.getElementById('lista');
 
-    input.value = 'https://meusanimes.blog/e/boruto-naruto-next-generations-1-episodio-3/';
+    function normalizar(u) {
+      u = (u || '').trim();
+      if (!u) return '';
+      return /^https?:\/\//i.test(u) ? u : 'https://' + u;
+    }
 
-    function getItems() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    function atualizarLink() {
+      const u = normalizar(input.value);
+      if (!u) return;
+      input.value = u;
+      abrirLink.href = u;
+      const m = u.match(/(episodio|ep|episode)[-_]?(\d+)/i);
+      abrirLink.textContent = m ? `Abrir Episódio ${m[2]}` : 'Abrir Link Atual';
+      statusEl.textContent = 'Link pronto: ' + u;
+    }
+
+    function lerLista() {
+      try { return JSON.parse(localStorage.getItem(CHAVE)) || []; }
       catch { return []; }
     }
 
-    function saveItems(items) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      renderList();
+    function gravarLista(arr) {
+      localStorage.setItem(CHAVE, JSON.stringify(arr));
+      desenharLista();
     }
 
-    function normalizeUrl(raw) {
-      const trimmed = (raw || '').trim();
-      if (!trimmed) return '';
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return 'https://' + trimmed;
+    function salvar() {
+      atualizarLink();
+      const u = normalizar(input.value);
+      if (!u) return;
+      const atual = lerLista().filter(x => x !== u);
+      atual.unshift(u);
+      gravarLista(atual.slice(0, 30));
+      statusEl.textContent = 'Salvo na lista.';
     }
 
-    function parseEpisodeInfo(url) {
-      const match = url.match(/(episodio|ep|episode)[-_]?(\d+)/i);
-      const epNum = match ? parseInt(match[2], 10) : null;
-
-      try {
-        const pathParts = new URL(url).pathname.split('/').filter(Boolean);
-        const slug = pathParts[pathParts.length - 1] || url;
-        const cleanTitle = slug
-          .replace(/[-_]/g, ' ')
-          .replace(/\b\w/g, l => l.toUpperCase());
-        return { epNum, title: cleanTitle };
-      } catch {
-        return { epNum, title: url };
+    function mudarEp(passo) {
+      const u = normalizar(input.value);
+      const regex = /(episodio|ep|episode)([-_]?)(\d+)/i;
+      const m = u.match(regex);
+      if (!m) {
+        statusEl.textContent = 'Não achei número de episódio nesse link.';
+        return;
       }
+      const prox = Math.max(1, parseInt(m[3], 10) + passo);
+      input.value = u.replace(regex, `$1$2${prox}`);
+      atualizarLink();
+      salvar();
     }
 
-    function updateBadge(url) {
-      const
+    function limpar() {
+      localStorage.removeItem(CHAVE);
+      desenharLista();
+      statusEl.textContent = 'Lista limpa.';
+    }
+
+    function desenharLista() {
+      const arr = lerLista();
+      listaEl.innerHTML = '';
+      arr.forEach((u, idx) => {
+        const div = document.createElement('div');
+        div.className = 'card';
+
+        const a = document.createElement('a');
+        a.href = u;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = u;
+        a.onclick = () => { input.value = u; atualizarLink(); };
+
+        const btn = document.createElement('button');
+        btn.className = 'gray';
+        btn.type = 'button';
+        btn.textContent = '✕';
+        btn.onclick = () => {
+          const nova = lerLista().filter((_, i) => i !== idx);
+          gravarLista(nova);
+        };
+
+        div.appendChild(a);
+        div.appendChild(btn);
+        listaEl.appendChild(div);
+      });
+    }
+
+    input.addEventListener('input', atualizarLink);
+    atualizarLink();
+    desenharLista();
+  </script>
+</body>
+</html>
