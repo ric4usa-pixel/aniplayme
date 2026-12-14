@@ -81,4 +81,154 @@
   </div>
 
   <p class="note">
-    Se o site bloquear carregamento dentro de <strong>iframe</strong> (tela
+    Se o site bloquear carregamento dentro de <strong>iframe</strong> (tela branca), use <strong>Nova Aba</strong> com o bloqueador de conteúdo/DNS ativo.
+  </p>
+
+  <script>
+    const STORAGE_KEY = 'meu_app_episodios_v2';
+    const input = document.getElementById('urlInput');
+    const frame = document.getElementById('playerFrame');
+    const listEl = document.getElementById('savedList');
+    const epIndicator = document.getElementById('epIndicator');
+
+    // Link inicial de exemplo
+    input.value = 'https://meusanimes.blog/e/boruto-naruto-next-generations-1-episodio-3/';
+
+    function getItems() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+
+    function saveItems(items) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      renderList();
+    }
+
+    function normalizeUrl(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return '';
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return 'https://' + trimmed;
+    }
+
+    // Extrai um rótulo amigável e o número do episódio a partir da URL
+    function parseEpisodeInfo(url) {
+      const match = url.match(/(episodio|ep|episode)[-_]?(\d+)/i);
+      const epNum = match ? parseInt(match[2], 10) : null;
+
+      try {
+        const pathParts = new URL(url).pathname.split('/').filter(Boolean);
+        const slug = pathParts[pathParts.length - 1] || url;
+        const cleanTitle = slug
+          .replace(/[-_]/g, ' ')
+          .replace(/\b\w/g, l => l.toUpperCase());
+        return { epNum, title: cleanTitle };
+      } catch {
+        return { epNum, title: url };
+      }
+    }
+
+    function updateBadge(url) {
+      const { epNum } = parseEpisodeInfo(url);
+      epIndicator.textContent = epNum !== null ? `Episódio ${epNum}` : 'Episódio —';
+    }
+
+    function loadUrl(rawUrl, shouldSave = true) {
+      const url = normalizeUrl(rawUrl);
+      if (!url) return;
+
+      input.value = url;
+      frame.src = url;
+      updateBadge(url);
+
+      if (shouldSave) {
+        const items = getItems().filter(u => u !== url);
+        items.unshift(url);
+        saveItems(items.slice(0, 20));
+      }
+    }
+
+    function loadAndSave() {
+      loadUrl(input.value, true);
+    }
+
+    // Avança (+1) ou retrocede (-1) o número do episódio na URL
+    function stepEpisode(delta) {
+      const currentUrl = normalizeUrl(input.value);
+      if (!currentUrl) return;
+
+      const regex = /(episodio|ep|episode)([-_]?)(\d+)/i;
+      const match = currentUrl.match(regex);
+
+      if (!match) {
+        alert('Não foi possível identificar o número do episódio neste link.');
+        return;
+      }
+
+      const currentNum = parseInt(match[3], 10);
+      const nextNum = Math.max(1, currentNum + delta);
+      const nextUrl = currentUrl.replace(regex, `$1$2${nextNum}`);
+
+      loadUrl(nextUrl, true);
+    }
+
+    function openExternal() {
+      const url = normalizeUrl(input.value);
+      if (!url) return;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function removeItem(url) {
+      saveItems(getItems().filter(u => u !== url));
+    }
+
+    function clearList() {
+      localStorage.removeItem(STORAGE_KEY);
+      renderList();
+    }
+
+    function renderList() {
+      const items = getItems();
+      listEl.innerHTML = '';
+
+      items.forEach(url => {
+        const { title } = parseEpisodeInfo(url);
+        const div = document.createElement('div');
+        div.className = 'item';
+
+        const info = document.createElement('div');
+        info.className = 'item-info';
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'item-title';
+        titleEl.textContent = title;
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.textContent = url;
+        link.onclick = (e) => {
+          e.preventDefault();
+          loadUrl(url, false);
+        };
+
+        info.appendChild(titleEl);
+        info.appendChild(link);
+
+        const del = document.createElement('button');
+        del.className = 'secondary';
+        del.textContent = '✕';
+        del.title = 'Remover da lista';
+        del.onclick = () => removeItem(url);
+
+        div.appendChild(info);
+        div.appendChild(del);
+        listEl.appendChild(div);
+      });
+    }
+
+    // Inicializa estado
+    updateBadge(input.value);
+    renderList();
+  </script>
+</body>
+</html>
